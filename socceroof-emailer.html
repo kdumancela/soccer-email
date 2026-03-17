@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Socceroof — Pickup Blaster</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #1a7a4a; --green-light: #e8f5ee; --green-mid: #2ea06a; --green-dark: #0f5232;
+    --amber: #d97706; --amber-light: #fef3c7; --red: #dc2626; --red-light: #fee2e2;
+    --text: #111; --text-muted: #555; --border: #ddd; --surface: #f7f7f5; --white: #fff; --radius: 6px;
+  }
+  body { font-family: 'Barlow', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+  header { background: var(--green-dark); color: #fff; padding: 18px 32px; display: flex; align-items: center; gap: 16px; border-bottom: 3px solid var(--green-mid); }
+  header .logo-mark { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px; color: #fff; background: var(--green-mid); padding: 4px 12px; border-radius: 4px; }
+  header h1 { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 20px; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.85); }
+  .layout { display: grid; grid-template-columns: 420px 1fr; gap: 0; min-height: calc(100vh - 67px); }
+  .sidebar { background: var(--white); border-right: 1px solid var(--border); padding: 28px 24px; display: flex; flex-direction: column; gap: 22px; overflow-y: auto; }
+  .preview-panel { padding: 28px 32px; background: var(--surface); overflow-y: auto; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-bottom: 10px; }
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 13px; font-weight: 500; color: var(--text); }
+  input[type="text"], input[type="date"], input[type="time"], input[type="number"], input[type="password"], textarea, select {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius);
+    font-family: 'Barlow', sans-serif; font-size: 14px; color: var(--text); background: var(--white); outline: none; transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(46,160,106,0.12); }
+  textarea { resize: vertical; line-height: 1.5; }
+  .spots-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .spot-btn { padding: 10px 6px; border: 1.5px solid var(--border); border-radius: var(--radius); background: var(--white); font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 18px; cursor: pointer; text-align: center; transition: all 0.12s; color: var(--text-muted); }
+  .spot-btn:hover { border-color: var(--green-mid); color: var(--green-dark); }
+  .spot-btn.active { border-color: var(--green-mid); background: var(--green-light); color: var(--green-dark); }
+  .spot-btn.urgent.active { border-color: var(--amber); background: var(--amber-light); color: var(--amber); }
+  .spot-btn.critical.active { border-color: var(--red); background: var(--red-light); color: var(--red); }
+  .spot-custom { padding: 9px 12px; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 18px; text-align: center; border: 1.5px solid var(--border); border-radius: var(--radius); width: 100%; color: var(--text-muted); }
+  .spot-custom:focus { border-color: var(--green-mid); color: var(--text); }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 2px 0; }
+  .email-list-area { min-height: 100px; font-family: 'DM Mono', monospace; font-size: 12px; }
+  .list-meta { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+  .list-meta span { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--green-dark); }
+  .btn-send { width: 100%; padding: 14px; background: var(--green); color: #fff; border: none; border-radius: var(--radius); font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: background 0.15s; }
+  .btn-send:hover { background: var(--green-dark); }
+  .btn-send:disabled { background: #aaa; cursor: not-allowed; }
+  .btn-secondary { width: 100%; padding: 9px; background: transparent; color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius); font-family: 'Barlow', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.12s; }
+  .btn-secondary:hover { background: var(--surface); color: var(--text); border-color: #bbb; }
+  .notice { font-size: 12px; color: var(--text-muted); line-height: 1.5; background: #f0f0ed; border-radius: var(--radius); padding: 10px 12px; }
+  .notice strong { color: var(--text); }
+  .notice.success { background: var(--green-light); color: var(--green-dark); }
+  .notice.error { background: var(--red-light); color: var(--red); }
+  .notice.sending { background: var(--amber-light); color: var(--amber); }
+  .tab-row { display: flex; gap: 0; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.12s; }
+  .tab.active { color: var(--green-dark); border-bottom-color: var(--green-mid); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  header .api-status { margin-left: auto; font-size: 12px; font-family: 'DM Mono', monospace; padding: 4px 10px; border-radius: 4px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7); cursor: pointer; border: 1px solid rgba(255,255,255,0.2); }
+  header .api-status.connected { background: rgba(46,160,106,0.3); color: #7ee8a8; border-color: rgba(46,160,106,0.4); }
+
+  .session-card { width: 100%; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; text-align: left; cursor: pointer; transition: all 0.12s; font-family: 'Barlow', sans-serif; }
+  .session-card:hover { border-color: var(--green-mid); background: var(--green-light); }
+  .session-card.active { border-color: var(--green-mid); background: var(--green-light); box-shadow: 0 0 0 2px rgba(46,160,106,0.2); }
+  #selected-session-bar { display: none; background: var(--green-light); border: 1px solid var(--green-mid); border-radius: var(--radius); padding: 8px 12px; font-size: 12px; color: var(--green-dark); margin-top: 8px; }
+  #session-list { max-height: 280px; overflow-y: auto; padding-right: 2px; }
+  #session-list::-webkit-scrollbar { width: 4px; }
+  #session-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  #csv-drop-zone { display: block; border: 1.5px dashed var(--border); border-radius: var(--radius); padding: 10px 14px; text-align: center; font-size: 13px; color: var(--text-muted); cursor: pointer; margin-bottom: 8px; transition: all 0.15s; background: var(--surface); }
+  #csv-drop-zone:hover, #csv-drop-zone.drag-over { border-color: var(--green-mid); background: var(--green-light); color: var(--green-dark); }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: 10px; padding: 28px; width: 440px; max-width: 95vw; }
+  .modal h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .modal p { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px; }
+  .modal .step { font-size: 12px; color: var(--text-muted); background: var(--surface); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; line-height: 1.7; }
+  .modal .step a { color: var(--green); }
+  .modal-btns { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-btns button { flex: 1; }
+
+  /* Email preview */
+  .panel-title { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 600; letter-spacing: 0.5px; color: var(--text); margin-bottom: 18px; }
+  .email-preview-wrap { max-width: 640px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: #f4f4f4; }
+  .email-meta { padding: 12px 16px; background: var(--white); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  .email-meta strong { color: var(--text); }
+
+  /* HTML email preview (mirrors actual sent email) */
+  .email-html-body { background: #f4f4f4; padding: 24px 16px; }
+  .em-card { background: #ffffff; border-radius: 8px; overflow: hidden; max-width: 600px; margin: 0 auto; font-family: Arial, sans-serif; }
+  .em-header { background: #0f5232; padding: 28px 32px; }
+  .em-header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .em-badge { background: #2ea06a; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 3px; }
+  .em-header h1 { color: #ffffff; font-size: 26px; font-weight: 700; margin: 0; line-height: 1.2; }
+  .em-header .em-subhead { color: rgba(255,255,255,0.7); font-size: 14px; margin-top: 6px; }
+  .em-body { padding: 28px 32px; }
+  .em-body p { font-size: 15px; line-height: 1.7; color: #222; margin: 0 0 14px; }
+  .em-urgency { font-size: 16px; font-weight: 700; color: #0f5232; margin: 0 0 20px; padding: 12px 16px; background: #e8f5ee; border-left: 4px solid #2ea06a; border-radius: 0 6px 6px 0; }
+  .em-urgency.urgent { color: #d97706; background: #fef3c7; border-left-color: #d97706; }
+  .em-urgency.critical { color: #dc2626; background: #fee2e2; border-left-color: #dc2626; }
+  .em-details { background: #f8f8f8; border-radius: 8px; padding: 20px 24px; margin: 20px 0; }
+  .em-detail-row { display: flex; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid #eee; }
+  .em-detail-row:last-child { border-bottom: none; }
+  .em-detail-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #888; min-width: 60px; font-family: monospace; }
+  .em-detail-value { font-size: 15px; font-weight: 600; color: #111; }
+  .em-spots-row { display: flex; align-items: center; gap: 14px; margin: 24px 0; }
+  .em-spots-label { font-size: 13px; color: #888; text-transform: uppercase; letter-spacing: 1px; font-family: monospace; }
+  .em-spots-pill { display: inline-block; padding: 6px 18px; border-radius: 100px; font-size: 20px; font-weight: 700; }
+  .em-spots-pill.full { background: #e8f5ee; color: #0f5232; }
+  .em-spots-pill.urgent { background: #fef3c7; color: #d97706; }
+  .em-spots-pill.critical { background: #fee2e2; color: #dc2626; }
+  .em-cta-wrap { text-align: center; margin: 28px 0 20px; }
+  .em-cta { display: inline-block; background: #1a7a4a; color: #ffffff !important; padding: 16px 40px; border-radius: 6px; font-size: 17px; font-weight: 700; text-decoration: none; letter-spacing: 0.5px; }
+  .em-extra { background: #f8f8f8; border-radius: 6px; padding: 14px 16px; font-size: 14px; color: #444; margin: 16px 0; font-style: italic; }
+  .em-footer { border-top: 1px solid #eee; padding: 18px 32px; text-align: center; font-size: 12px; color: #999; background: #fafafa; }
+  .em-footer a { color: #1a7a4a; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: 10px; padding: 28px; width: 440px; max-width: 95vw; }
+  .modal h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .modal p { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px; }
+  .modal .step { font-size: 12px; color: var(--text-muted); background: var(--surface); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; line-height: 1.7; }
+  .modal .step a { color: var(--green); }
+  .modal-btns { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-btns button { flex: 1; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .preview-panel { border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">SR</div>
+  <h1>Pickup Blaster — LIC</h1>
+  <button class="api-status" id="api-status-btn" onclick="openApiModal()">⚙ Brevo: Not configured</button>
+</header>
+
+
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal">
+    <h3>⚙ Brevo Settings</h3>
+    <p>Enter your Brevo API key and verified sender email. Saved in your browser — only needs to be done once.</p>
+    <div class="field-group" style="margin-bottom:12px;">
+      <label>Brevo API Key</label>
+      <input type="password" id="api-key-input" placeholder="xkeysib-...">
+    </div>
+    <div class="field-group" style="margin-bottom:12px;">
+      <label>Sender email (verified in Brevo)</label>
+      <input type="text" id="sender-email-input" placeholder="you@socceroof.com">
+    </div>
+    <div class="field-group">
+      <label>Sender name</label>
+      <input type="text" id="sender-name-input" value="Socceroof LIC">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="closeApiModal()">Cancel</button>
+      <button class="btn-send" style="font-size:15px; padding:10px;" onclick="saveApiKey()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+
+    <!-- Session Picker -->
+    <div>
+      <div class="section-label">Select Session</div>
+      <div id="session-list"></div>
+      <div id="selected-session-bar"></div>
+      <button class="btn-secondary" onclick="toggleManual()" id="manual-toggle" style="margin-top:10px; font-size:12px;">+ Enter custom session</button>
+    </div>
+
+    <!-- Manual Session Fields -->
+    <div id="manual-fields" style="display:none;">
+      <div class="section-label">Custom Session Details</div>
+      <div class="field-group" style="gap:10px;">
+        <div class="field-group">
+          <label>Name</label>
+          <input type="text" id="session-name" placeholder="e.g. Tuesday Pickup">
+        </div>
+        <div class="field-group">
+          <label>Date</label>
+          <input type="date" id="session-date">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="field-group">
+            <label>Start time</label>
+            <input type="time" id="session-time-start">
+          </div>
+          <div class="field-group">
+            <label>End time</label>
+            <input type="time" id="session-time-end">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Spots -->
+    <div>
+      <div class="section-label">Spots Remaining</div>
+      <div class="spots-row">
+        <button class="spot-btn" onclick="setSpots(21, this)">21</button>
+        <button class="spot-btn urgent" onclick="setSpots(10, this)">10</button>
+        <button class="spot-btn critical" onclick="setSpots(5, this)">5</button>
+        <button class="spot-btn" onclick="focusCustom(this)">…</button>
+      </div>
+      <input type="number" class="spot-custom" id="custom-spots" placeholder="Custom #" min="1" max="21"
+        oninput="setSpots(parseInt(this.value)||0, null, true)" style="margin-top:8px; display:none;">
+    </div>
+
+    <hr class="divider">
+
+    <!-- Extra message -->
+    <div>
+      <div class="section-label">Extra Message (optional)</div>
+      <textarea id="extra-msg" rows="3" placeholder="e.g. Turf shoes recommended. Bar open after!"></textarea>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Email List -->
+    <div>
+      <div class="tab-row">
+        <div class="tab active" onclick="switchTab('list', event)">Email List</div>
+        <div class="tab" onclick="switchTab('manage', event)">Manage</div>
+      </div>
+      <div class="tab-content active" id="tab-list">
+        <div class="list-meta" style="margin-bottom:8px;"><span id="email-count">0</span> recipients loaded</div>
+        <label id="csv-drop-zone" for="csv-upload" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+          <input type="file" id="csv-upload" accept=".csv,.txt" style="display:none;" onchange="handleCSV(this.files[0])">
+          <span id="csv-label">📎 Upload CSV or drag &amp; drop</span>
+        </label>
+        <textarea class="email-list-area" id="email-input" rows="5"
+          placeholder="Or paste emails here, one per line&#10;&#10;player1@gmail.com&#10;player2@gmail.com"
+          oninput="parseEmails()"></textarea>
+        <div class="list-meta">Emails are not saved — upload CSV each session.</div>
+      </div>
+      <div class="tab-content" id="tab-manage">
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.6; margin-bottom:12px;">
+          Edit emails in the Email List tab — changes save automatically.
+        </p>
+        <button class="btn-secondary" onclick="clearList()" style="margin-bottom:8px;">Clear all emails</button>
+        <button class="btn-secondary" id="hidden-count" onclick="restoreAllSessions()" style="display:none; color:var(--amber); border-color:var(--amber);"></button>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Send -->
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="btn-send" onclick="sendBlast()">Send Blast ⚡</button>
+      <div class="notice success" id="send-status">
+        <strong>Ready to send.</strong> Select a session, pick spots, hit Send Blast.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-panel">
+    <div class="panel-title">Email Preview</div>
+    <div class="email-preview-wrap">
+      <div class="email-meta">
+        <strong>Subject:</strong> <span id="prev-subject">Select a session to preview</span><br>
+        <strong>To:</strong> <span id="prev-recipient-count">—</span> recipients via BCC
+      </div>
+      <div class="email-html-body">
+        <div class="em-card">
+          <div class="em-header">
+            <div class="em-header-top">
+              <span class="em-badge">Pickup Soccer</span>
+              <span class="em-badge" style="background:rgba(255,255,255,0.15);">Long Island City</span>
+            </div>
+            <h1>⚽ Get on the Field.</h1>
+            <div class="em-subhead">Socceroof LIC — 7v7 Pickup Game</div>
+          </div>
+          <div class="em-body">
+            <p>Hey,</p>
+            <p>We've got a <strong>7v7 pickup game</strong> coming up at Socceroof Long Island City and we want <strong>YOU</strong> on the field.</p>
+
+            <div class="em-urgency" id="prev-urgency-block">Spots are open and the field is calling. Make it count.</div>
+
+            <div class="em-details">
+              <div class="em-detail-row">
+                <span class="em-detail-label">📅 Date</span>
+                <span class="em-detail-value" id="prev-date">—</span>
+              </div>
+              <div class="em-detail-row">
+                <span class="em-detail-label">⏰ Time</span>
+                <span class="em-detail-value" id="prev-time">—</span>
+              </div>
+              <div class="em-detail-row">
+                <span class="em-detail-label">⚽ Format</span>
+                <span class="em-detail-value">7v7 Pickup</span>
+              </div>
+              <div class="em-detail-row">
+                <span class="em-detail-label">💰 Price</span>
+                <span class="em-detail-value">$8 per player</span>
+              </div>
+            </div>
+
+            <div class="em-spots-row">
+              <span class="em-spots-label">Spots left</span>
+              <span class="em-spots-pill full" id="prev-spots-pill">—</span>
+            </div>
+
+            <p>All skill levels welcome — come solo or bring your crew, we'll sort out the teams.</p>
+
+            <div class="em-extra" id="prev-extra" style="display:none;"></div>
+
+            <div class="em-cta-wrap">
+              <a class="em-cta" href="https://www.socceroof.com/en/book/club/long-island-city/activity/pick-up/">Grab Your Spot Now</a>
+            </div>
+
+            <p style="font-size:13px; color:#666; text-align:center;">First come, first served. <strong>Make it count.</strong> ⚽</p>
+          </div>
+          <div class="em-footer">
+            <strong>Socceroof Long Island City</strong> · 7v7 Pickup<br>
+            <a href="https://www.socceroof.com">socceroof.com</a><br><br>
+            You're receiving this because you've played with us before. Reply to unsubscribe.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentSpots = 0;
+  let emails = [];
+  let selectedSession = null;
+  let manualMode = false;
+  let hiddenSessions = new Set(JSON.parse(localStorage.getItem('sr_hidden') || '[]'));
+
+  const PATTERNS = [
+    { day: 2, name: 'Tuesday Pickup',   timeStart: '15:30', timeEnd: '17:00', startDate: '2026-04-07' },
+    { day: 5, name: 'Friday Pickup',    timeStart: '15:30', timeEnd: '17:00' },
+    { day: 0, name: 'Sunday Pickup',    timeStart: '21:30', timeEnd: '23:00' },
+    { day: 3, name: 'Wednesday Pickup', timeStart: '15:30', timeEnd: '17:00' },
+  ];
+
+  // ── API KEY ───────────────────────────────────────────────────────────────
+  function loadApiConfig() {
+    return {
+      key:    localStorage.getItem('sr_brevo_key') || 'PASTE_API_KEY_HERE',
+      email:  localStorage.getItem('sr_sender_email') || 'soccerooflicpickup@gmail.com',
+      name:   localStorage.getItem('sr_sender_name') || 'Socceroof LIC',
+    };
+  }
+
+
+  function generateSessions() {
+    const sessions = [];
+    const today = new Date(); today.setHours(0,0,0,0);
+    const end = new Date(today); end.setFullYear(end.getFullYear() + 1);
+    const cursor = new Date(today);
+    while (cursor <= end) {
+      const dow = cursor.getDay();
+      const dateStr = cursor.toISOString().split('T')[0];
+      const matching = PATTERNS.filter(p => p.day === dow && (!p.startDate || dateStr >= p.startDate));
+      for (const p of matching) sessions.push({ name: p.name, date: dateStr, timeStart: p.timeStart, timeEnd: p.timeEnd });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    sessions.sort((a,b) => a.date !== b.date ? a.date.localeCompare(b.date) : a.timeStart.localeCompare(b.timeStart));
+    return sessions;
+  }
+
+  function sessionKey(s) { return s.date + '|' + s.timeStart; }
+
+  function hideSession(key, e) {
+    e.stopPropagation();
+    hiddenSessions.add(key);
+    localStorage.setItem('sr_hidden', JSON.stringify([...hiddenSessions]));
+    updateHiddenCount();
+    renderSessionList();
+  }
+
+  function restoreAllSessions() {
+    hiddenSessions.clear();
+    localStorage.removeItem('sr_hidden');
+    updateHiddenCount();
+    renderSessionList();
+  }
+
+  function updateHiddenCount() {
+    const el = document.getElementById('hidden-count');
+    if (!el) return;
+    const n = hiddenSessions.size;
+    el.style.display = n > 0 ? '' : 'none';
+    el.textContent = `${n} hidden session${n!==1?'s':''} · tap to restore`;
+  }
+
+  function renderSessionList() {
+    const sessions = generateSessions().filter(s => !hiddenSessions.has(sessionKey(s)));
+    const container = document.getElementById('session-list');
+    container.innerHTML = '';
+    let currentMonth = '';
+    sessions.forEach((s, i) => {
+      const d = new Date(s.date + 'T12:00:00');
+      const month = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      if (month !== currentMonth) {
+        currentMonth = month;
+        const hdr = document.createElement('div');
+        hdr.style.cssText = 'font-family:"DM Mono",monospace;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);padding:8px 0 4px;border-top:1px solid var(--border);margin-top:4px;';
+        if (i === 0) hdr.style.borderTop = 'none';
+        hdr.textContent = month;
+        container.appendChild(hdr);
+      }
+      const key = sessionKey(s);
+      const btn = document.createElement('button');
+      btn.className = 'session-card';
+      const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+      const dayNum  = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      btn.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:500;font-size:13px;color:var(--text);">${s.name}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${dayName} ${dayNum} &nbsp;·&nbsp; ${fmt12(s.timeStart)}–${fmt12(s.timeEnd)}</div>
+        </div>
+        <button onclick="hideSession('${key}', event)" title="Hide" style="flex-shrink:0;background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:4px;font-size:14px;color:var(--text-muted);line-height:1;" onmouseover="this.style.background='var(--red-light)';this.style.color='var(--red)'" onmouseout="this.style.background='none';this.style.color='var(--text-muted)'">&#x2715;</button>
+      </div>`;
+      btn.onclick = () => selectSession(s, btn);
+      container.appendChild(btn);
+    });
+  }
+
+  function selectSession(s, btn) {
+    selectedSession = s; manualMode = false;
+    document.querySelectorAll('.session-card').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('manual-fields').style.display = 'none';
+    document.getElementById('selected-session-bar').style.display = '';
+    document.getElementById('selected-session-bar').innerHTML =
+      `<strong>${s.name}</strong> &nbsp;·&nbsp; ${fmtDate(s.date)} &nbsp;·&nbsp; ${fmt12(s.timeStart)}–${fmt12(s.timeEnd)}`;
+    updatePreview();
+    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function toggleManual() {
+    manualMode = !manualMode;
+    const fields = document.getElementById('manual-fields');
+    const btn = document.getElementById('manual-toggle');
+    if (manualMode) {
+      fields.style.display = ''; btn.textContent = '— Hide custom session';
+      selectedSession = null;
+      document.querySelectorAll('.session-card').forEach(b => b.classList.remove('active'));
+      document.getElementById('selected-session-bar').style.display = 'none';
+    } else {
+      fields.style.display = 'none'; btn.textContent = '+ Enter custom session';
+    }
+    updatePreview();
+  }
+
+  // ── HELPERS ───────────────────────────────────────────────────────────────
+  function fmt12(t) {
+    if (!t) return '';
+    const [h, m] = t.split(':').map(Number);
+    return `${((h+11)%12+1)}:${m.toString().padStart(2,'0')} ${h>=12?'PM':'AM'}`;
+  }
+  function fmtDate(val) {
+    if (!val) return '—';
+    return new Date(val + 'T12:00:00').toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  }
+  function getSpotClass(n) { return n <= 5 ? 'critical' : n <= 10 ? 'urgent' : 'full'; }
+  function getActiveSession() {
+    if (selectedSession && !manualMode) return selectedSession;
+    if (manualMode) return {
+      name: document.getElementById('session-name').value || 'Pickup',
+      date: document.getElementById('session-date').value,
+      timeStart: document.getElementById('session-time-start').value,
+      timeEnd: document.getElementById('session-time-end').value,
+    };
+    return null;
+  }
+  function setStatus(msg, type='') {
+    const el = document.getElementById('send-status');
+    el.textContent = msg; el.className = 'notice ' + type;
+  }
+
+  // ── INIT ──────────────────────────────────────────────────────────────────
+  function updateApiStatusBtn() {
+    const cfg = loadApiConfig();
+    const btn = document.getElementById('api-status-btn');
+    if (cfg.key && cfg.key !== 'PASTE_API_KEY_HERE' && cfg.email) {
+      btn.textContent = '✓ Brevo connected';
+      btn.classList.add('connected');
+    } else {
+      btn.textContent = '⚙ Brevo: Not configured';
+      btn.classList.remove('connected');
+    }
+  }
+
+  function openApiModal() {
+    const cfg = loadApiConfig();
+    document.getElementById('api-key-input').value = cfg.key !== 'PASTE_API_KEY_HERE' ? cfg.key : '';
+    document.getElementById('sender-email-input').value = cfg.email;
+    document.getElementById('sender-name-input').value = cfg.name;
+    document.getElementById('api-modal').classList.add('open');
+  }
+
+  function closeApiModal() {
+    document.getElementById('api-modal').classList.remove('open');
+  }
+
+  function saveApiKey() {
+    const key   = document.getElementById('api-key-input').value.trim();
+    const email = document.getElementById('sender-email-input').value.trim();
+    const name  = document.getElementById('sender-name-input').value.trim();
+    if (!key || !email) { alert('Please enter both your API key and sender email.'); return; }
+    localStorage.setItem('sr_brevo_key', key);
+    localStorage.setItem('sr_sender_email', email);
+    localStorage.setItem('sr_sender_name', name);
+    updateApiStatusBtn();
+    closeApiModal();
+    setStatus('✓ Brevo connected! Ready to send.', 'success');
+  }
+
+  function init() {
+    renderSessionList(); updateHiddenCount(); updateApiStatusBtn(); updatePreview();
+    document.querySelectorAll('input, textarea').forEach(el => el.addEventListener('input', updatePreview));
+  }
+
+  function parseEmails() {
+    const raw = document.getElementById('email-input').value;
+    emails = [...new Set(raw.split(/[\n,;]+/).map(e => e.trim().toLowerCase()).filter(e => e.includes('@')))];
+    document.getElementById('email-count').textContent = emails.length;
+    document.getElementById('prev-recipient-count').textContent = emails.length || '—';
+  }
+
+  function setSpots(n, btn, isCustom) {
+    currentSpots = n;
+    document.querySelectorAll('.spot-btn').forEach(b => b.classList.remove('active'));
+    const ci = document.getElementById('custom-spots');
+    if (isCustom) { ci.style.display = ''; }
+    else { if (btn) btn.classList.add('active'); ci.style.display = 'none'; ci.value = ''; }
+    updatePreview();
+  }
+
+  function focusCustom(btn) {
+    document.querySelectorAll('.spot-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const input = document.getElementById('custom-spots');
+    input.style.display = ''; input.focus();
+  }
+
+  function clearList() {
+    document.getElementById('email-input').value = ''; emails = [];
+    document.getElementById('email-count').textContent = 0;
+    document.getElementById('prev-recipient-count').textContent = '—';
+  }
+
+  function switchTab(tab, e) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    e.target.classList.add('active');
+  }
+
+  function handleCSV(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const matches = (e.target.result.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g) || []).map(m => m.toLowerCase());
+      const unique = [...new Set(matches)];
+      const textarea = document.getElementById('email-input');
+      const existing = textarea.value.trim();
+      textarea.value = existing ? existing + '\n' + unique.join('\n') : unique.join('\n');
+      parseEmails();
+      document.getElementById('csv-label').textContent = `✓ ${unique.length} emails loaded from ${file.name}`;
+      setTimeout(() => { document.getElementById('csv-label').textContent = '📎 Upload CSV or drag & drop'; }, 3000);
+    };
+    reader.readAsText(file);
+  }
+  function handleDragOver(e) { e.preventDefault(); document.getElementById('csv-drop-zone').classList.add('drag-over'); }
+  function handleDragLeave(e) { document.getElementById('csv-drop-zone').classList.remove('drag-over'); }
+  function handleDrop(e) { e.preventDefault(); document.getElementById('csv-drop-zone').classList.remove('drag-over'); if (e.dataTransfer.files[0]) handleCSV(e.dataTransfer.files[0]); }
+
+  // ── PREVIEW ───────────────────────────────────────────────────────────────
+  function updatePreview() {
+    const s = getActiveSession();
+    const extra = document.getElementById('extra-msg').value.trim();
+    document.getElementById('prev-date').textContent = s ? fmtDate(s.date) : '—';
+    document.getElementById('prev-time').textContent = s && s.timeStart ? `${fmt12(s.timeStart)} – ${fmt12(s.timeEnd)}` : '—';
+
+    const spotsEl = document.getElementById('prev-spots-pill');
+    const cls = getSpotClass(currentSpots);
+    spotsEl.className = `em-spots-pill ${cls}`;
+    spotsEl.textContent = currentSpots > 0 ? `${currentSpots} spot${currentSpots!==1?'s':''} left` : '— spots';
+
+    const urgencyBlock = document.getElementById('prev-urgency-block');
+    if (currentSpots <= 5) {
+      urgencyBlock.className = 'em-urgency critical';
+      urgencyBlock.textContent = `Only ${currentSpots} spot${currentSpots!==1?'s':''} left — don't sleep on it!`;
+    } else if (currentSpots <= 10) {
+      urgencyBlock.className = 'em-urgency urgent';
+      urgencyBlock.textContent = `Spots are going fast — only ${currentSpots} left. Lock yours in now.`;
+    } else {
+      urgencyBlock.className = 'em-urgency';
+      urgencyBlock.textContent = `Spots are open and the field is calling. Make it count.`;
+    }
+
+    const urgencyEmoji = currentSpots <= 5 ? '⚡ ' : currentSpots <= 10 ? '🔔 ' : '';
+    const spotsText = currentSpots > 0 ? ` — ${currentSpots} spot${currentSpots!==1?'s':''} left` : '';
+    const subDate = s && s.date ? fmtDate(s.date) : 'Upcoming Session';
+    document.getElementById('prev-subject').textContent = `${urgencyEmoji}Socceroof 7v7 Pickup${spotsText} · ${subDate}`;
+
+    const extraEl = document.getElementById('prev-extra');
+    if (extra) { extraEl.style.display = ''; extraEl.textContent = extra; }
+    else { extraEl.style.display = 'none'; }
+  }
+
+  // ── EMAIL HTML BUILDER ────────────────────────────────────────────────────
+  function buildSubject() {
+    const s = getActiveSession();
+    const urgencyEmoji = currentSpots <= 5 ? '⚡ ' : currentSpots <= 10 ? '🔔 ' : '';
+    const spotsText = currentSpots > 0 ? ` — ${currentSpots} spot${currentSpots!==1?'s':''} left` : '';
+    const subDate = s && s.date ? fmtDate(s.date) : 'Upcoming Session';
+    return `${urgencyEmoji}Socceroof 7v7 Pickup${spotsText} · ${subDate}`;
+  }
+
+  function buildHtmlEmail() {
+    const s = getActiveSession();
+    const dateStr = s ? fmtDate(s.date) : 'TBD';
+    const timeStr = s && s.timeStart ? `${fmt12(s.timeStart)} – ${fmt12(s.timeEnd)}` : 'TBD';
+    const extra = document.getElementById('extra-msg').value.trim();
+
+    const urgencyText = currentSpots <= 5
+      ? `Only ${currentSpots} spot${currentSpots!==1?'s':''} left — don't sleep on it!`
+      : currentSpots <= 10
+      ? `Spots are going fast — only ${currentSpots} left. Lock yours in now.`
+      : `Spots are open and the field is calling. Make it count.`;
+
+    const urgencyColor = currentSpots <= 5 ? '#dc2626' : currentSpots <= 10 ? '#d97706' : '#0f5232';
+    const urgencyBg    = currentSpots <= 5 ? '#fee2e2' : currentSpots <= 10 ? '#fef3c7' : '#e8f5ee';
+    const urgencyBorder= currentSpots <= 5 ? '#dc2626' : currentSpots <= 10 ? '#d97706' : '#2ea06a';
+
+    const spotsBg    = currentSpots <= 5 ? '#fee2e2' : currentSpots <= 10 ? '#fef3c7' : '#e8f5ee';
+    const spotsColor = currentSpots <= 5 ? '#dc2626' : currentSpots <= 10 ? '#d97706' : '#0f5232';
+    const spotsLabel = currentSpots > 0 ? `${currentSpots} spot${currentSpots!==1?'s':''} left` : '—';
+
+    const extraBlock = extra ? `
+      <tr><td style="padding:0 32px 20px;">
+        <div style="background:#f8f8f8;border-radius:6px;padding:14px 16px;font-size:14px;color:#444;font-style:italic;font-family:Arial,sans-serif;">
+          ${extra}
+        </div>
+      </td></tr>` : '';
+
+    return `<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Socceroof Pickup</title></head>
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f4;padding:24px 16px;">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;overflow:hidden;">
+
+  <!-- HEADER -->
+  <tr><td style="background:#0f5232;padding:28px 32px;">
+    <div style="margin-bottom:14px;">
+      <span style="background:#2ea06a;color:#fff;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:4px 10px;border-radius:3px;">Pickup Soccer</span>
+      &nbsp;
+      <span style="background:rgba(255,255,255,0.15);color:#fff;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:4px 10px;border-radius:3px;">Long Island City</span>
+    </div>
+    <h1 style="color:#ffffff;font-size:30px;font-weight:700;margin:0 0 8px;line-height:1.2;">⚽ Get on the Field.</h1>
+    <p style="color:rgba(255,255,255,0.7);font-size:14px;margin:0;">Socceroof LIC — 7v7 Pickup Game</p>
+  </td></tr>
+
+  <!-- BODY -->
+  <tr><td style="padding:28px 32px 0;">
+    <p style="font-size:15px;line-height:1.7;color:#222;margin:0 0 14px;">Hey,</p>
+    <p style="font-size:15px;line-height:1.7;color:#222;margin:0 0 20px;">We've got a <strong>7v7 pickup game</strong> coming up at Socceroof Long Island City and we want <strong>YOU</strong> on the field.</p>
+  </td></tr>
+
+  <!-- URGENCY -->
+  <tr><td style="padding:0 32px 20px;">
+    <div style="background:${urgencyBg};border-left:4px solid ${urgencyBorder};border-radius:0 6px 6px 0;padding:14px 18px;font-size:16px;font-weight:700;color:${urgencyColor};">
+      ${urgencyText}
+    </div>
+  </td></tr>
+
+  <!-- DETAILS -->
+  <tr><td style="padding:0 32px 20px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8f8f8;border-radius:8px;">
+      <tr><td style="padding:16px 20px 0;">
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;font-family:monospace;padding:8px 0;border-bottom:1px solid #eee;width:70px;">📅 Date</td>
+            <td style="font-size:15px;font-weight:600;color:#111;padding:8px 0 8px 12px;border-bottom:1px solid #eee;">${dateStr}</td>
+          </tr>
+          <tr>
+            <td style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;font-family:monospace;padding:8px 0;border-bottom:1px solid #eee;">⏰ Time</td>
+            <td style="font-size:15px;font-weight:600;color:#111;padding:8px 0 8px 12px;border-bottom:1px solid #eee;">${timeStr}</td>
+          </tr>
+          <tr>
+            <td style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;font-family:monospace;padding:8px 0;border-bottom:1px solid #eee;">⚽ Format</td>
+            <td style="font-size:15px;font-weight:600;color:#111;padding:8px 0 8px 12px;border-bottom:1px solid #eee;">7v7 Pickup</td>
+          </tr>
+          <tr>
+            <td style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;font-family:monospace;padding:8px 0;">💰 Price</td>
+            <td style="font-size:15px;font-weight:600;color:#111;padding:8px 0 8px 12px;">$8 per player</td>
+          </tr>
+        </table>
+      </td></tr>
+      <tr><td style="padding:12px 20px 16px;">
+        <span style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;font-family:monospace;margin-right:12px;">Spots left</span>
+        <span style="background:${spotsBg};color:${spotsColor};font-size:20px;font-weight:700;padding:5px 16px;border-radius:100px;">${spotsLabel}</span>
+      </td></tr>
+    </table>
+  </td></tr>
+
+  <!-- ALL LEVELS -->
+  <tr><td style="padding:0 32px 20px;">
+    <p style="font-size:15px;line-height:1.7;color:#222;margin:0;">All skill levels welcome — come solo or bring your crew, we'll sort out the teams.</p>
+  </td></tr>
+
+  ${extraBlock}
+
+  <!-- CTA -->
+  <tr><td style="padding:0 32px 24px;text-align:center;">
+    <a href="https://www.socceroof.com/en/book/club/long-island-city/activity/pick-up/"
+       style="display:inline-block;background:#1a7a4a;color:#ffffff;padding:16px 44px;border-radius:6px;font-size:18px;font-weight:700;text-decoration:none;letter-spacing:0.5px;">
+      Grab Your Spot Now
+    </a>
+  </td></tr>
+
+  <!-- CLOSING -->
+  <tr><td style="padding:0 32px 28px;text-align:center;">
+    <p style="font-size:14px;color:#666;margin:0;">First come, first served. <strong>Make it count.</strong> ⚽</p>
+  </td></tr>
+
+  <!-- FOOTER -->
+  <tr><td style="background:#fafafa;border-top:1px solid #eee;padding:18px 32px;text-align:center;">
+    <p style="font-size:12px;color:#999;margin:0;">
+      <strong style="color:#555;">Socceroof Long Island City</strong> · 7v7 Pickup<br>
+      <a href="https://www.socceroof.com" style="color:#1a7a4a;">socceroof.com</a><br><br>
+      You're receiving this because you've played with us before. Reply to unsubscribe.
+    </p>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body></html>`;
+  }
+
+  // ── SEND ──────────────────────────────────────────────────────────────────
+  async function sendBlast() {
+    if (emails.length === 0) { alert('Please add at least one email address first.'); return; }
+    if (currentSpots === 0)  { alert('Please select the number of spots remaining.'); return; }
+    if (!getActiveSession()) { alert('Please select a session first.'); return; }
+
+    const cfg = loadApiConfig();
+    console.log('Config:', { key: cfg.key ? cfg.key.substring(0,12)+'...' : 'MISSING', email: cfg.email });
+
+    if (!cfg.key || cfg.key === 'PASTE_API_KEY_HERE' || !cfg.email) {
+      // Fallback: Gmail compose with plain text
+      const subject = encodeURIComponent(buildSubject());
+      const s = getActiveSession();
+      const extra = document.getElementById('extra-msg').value.trim();
+      const urgencyLine = currentSpots <= 5
+        ? `Only ${currentSpots} spot${currentSpots!==1?'s':''} left — don't sleep on it!`
+        : currentSpots <= 10 ? `Spots are going fast — only ${currentSpots} left. Lock yours in now.`
+        : `Spots are open and the field is calling. Make it count.`;
+      let body = `Hey,\n\nWe've got a 7v7 pickup game coming up at Socceroof Long Island City and we want YOU on the field.\n\n${urgencyLine}\n\n`;
+      body += `Date: ${s ? fmtDate(s.date) : 'TBD'}\nTime: ${s && s.timeStart ? fmt12(s.timeStart)+' – '+fmt12(s.timeEnd) : 'TBD'}\nFormat: 7v7 Pickup\nPrice: $8 per player\n\n`;
+      body += `All skill levels welcome — come solo or bring your crew, we'll sort out the teams.\n\n`;
+      if (extra) body += `${extra}\n\n`;
+      body += `Grab your spot:\nhttps://www.socceroof.com/en/book/club/long-island-city/activity/pick-up/\n\nFirst come, first served. Make it count.\n\n— The Socceroof LIC Crew\n\nYou're receiving this because you've played with us before. Reply to unsubscribe.`;
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(emails.join(','))}&su=${subject}&body=${encodeURIComponent(body)}`, '_blank');
+      setStatus('Opened Gmail compose. Add your Brevo API key to line 312 to send HTML emails.', '');
+      return;
+    }
+
+    // Send via Brevo API in batches of 50
+    setStatus('Sending...', 'sending');
+    const subject  = buildSubject();
+    const htmlBody = buildHtmlEmail();
+    const BATCH    = 50;
+    let sent = 0, failed = 0;
+
+    for (let i = 0; i < emails.length; i += BATCH) {
+      const batch = emails.slice(i, i + BATCH);
+      const payload = {
+        sender:  { name: cfg.name, email: cfg.email },
+        to:      [{ email: cfg.email, name: cfg.name }],
+        bcc:     batch.map(e => ({ email: e })),
+        subject: subject,
+        htmlContent: htmlBody,
+      };
+      try {
+        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: { 'api-key': cfg.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) { sent += batch.length; }
+        else {
+          const err = await res.json();
+          failed += batch.length;
+          console.error('Brevo error:', err);
+          setStatus(`Error: ${err.message || JSON.stringify(err)}`, 'error');
+        }
+      } catch(e) { failed += batch.length; console.error(e); setStatus(`Network error: ${e.message}`, 'error'); }
+      if (failed === 0) setStatus(`Sending... ${Math.min(i+BATCH, emails.length)} / ${emails.length}`, 'sending');
+    }
+
+    if (failed === 0) {
+      setStatus(`✓ Blast sent to ${sent} recipients!`, 'success');
+    } else if (sent > 0) {
+      setStatus(`Sent to ${sent}, failed for ${failed}. Check Brevo dashboard.`, 'error');
+    } else {
+      setStatus(`Send failed. Check your API key and sender email in Brevo settings.`, 'error');
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
