@@ -168,6 +168,7 @@
     <!-- Session Picker -->
     <div>
       <div class="section-label">Select Session</div>
+      <input type="text" id="session-search" placeholder="e.g. Monday, April, Mar 20..." oninput="renderSessionList()" style="margin-bottom:8px;">
       <div id="session-list"></div>
       <div id="selected-session-bar"></div>
       <button class="btn-secondary" onclick="toggleManual()" id="manual-toggle" style="margin-top:10px; font-size:12px;">+ Enter custom session</button>
@@ -338,10 +339,12 @@
   let hiddenSessions = new Set(JSON.parse(localStorage.getItem('sr_hidden') || '[]'));
 
   const PATTERNS = [
-    { day: 2, name: 'Tuesday Pickup',   timeStart: '15:30', timeEnd: '17:00', startDate: '2026-04-07' },
-    { day: 5, name: 'Friday Pickup',    timeStart: '15:30', timeEnd: '17:00' },
-    { day: 0, name: 'Sunday Pickup',    timeStart: '21:30', timeEnd: '23:00' },
-    { day: 3, name: 'Wednesday Pickup', timeStart: '15:30', timeEnd: '17:00' },
+    { day: 1, name: 'Monday Pickup',    timeStart: '18:00', timeEnd: '19:30' },
+    { day: 2, name: 'Tuesday Pickup',   timeStart: '18:00', timeEnd: '19:30' },
+    { day: 3, name: 'Wednesday Pickup', timeStart: '18:00', timeEnd: '19:30' },
+    { day: 4, name: 'Thursday Pickup',  timeStart: '18:00', timeEnd: '19:30' },
+    { day: 5, name: 'Friday Pickup',    timeStart: '18:00', timeEnd: '19:30' },
+    { day: 0, name: 'Sunday Pickup',    timeStart: '20:00', timeEnd: '21:30' },
   ];
 
   // ── API KEY ───────────────────────────────────────────────────────────────
@@ -396,7 +399,19 @@
   }
 
   function renderSessionList() {
-    const sessions = generateSessions().filter(s => !hiddenSessions.has(sessionKey(s)));
+    const query = (document.getElementById('session-search')?.value || '').toLowerCase().trim();
+    const sessions = generateSessions().filter(s => {
+      if (hiddenSessions.has(sessionKey(s))) return false;
+      if (!query) return true;
+      const d = new Date(s.date + 'T12:00:00');
+      const searchStr = [
+        s.name,
+        s.date,
+        d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' }),
+        d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }),
+      ].join(' ').toLowerCase();
+      return searchStr.includes(query);
+    });
     const container = document.getElementById('session-list');
     container.innerHTML = '';
     let currentMonth = '';
@@ -784,10 +799,11 @@
     for (let i = 0; i < emails.length; i += BATCH) {
       const batch = emails.slice(i, i + BATCH);
       const payload = {
-        sender:  { name: cfg.name, email: cfg.email },
-        to:      [{ email: cfg.email, name: cfg.name }],
-        bcc:     batch.map(e => ({ email: e })),
-        subject: subject,
+        sender:   { name: cfg.name, email: cfg.email },
+        to:       [{ email: cfg.email, name: cfg.name }],
+        bcc:      batch.map(e => ({ email: e })),
+        replyTo:  { email: cfg.email, name: cfg.name },
+        subject:  subject,
         htmlContent: htmlBody,
       };
       try {
